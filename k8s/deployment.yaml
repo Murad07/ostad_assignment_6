@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rapidcompetitions-deployment
+  namespace: production
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: rapidcompetitions
+  template:
+    metadata:
+      labels:
+        app: rapidcompetitions
+    spec:
+      containers:
+      - name: rapidcompetitions
+        image: murad0722/rapidcompetitions:latest
+        ports:
+        - containerPort: 8000
+        env:
+        # Django secret key
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: django-secret-key
+              key: SECRET_KEY
+        # Debug and allowed hosts (adjust as needed)
+        - name: DEBUG
+          value: "False"
+        - name: ALLOWED_HOSTS
+          value: "*"
+        # Database URL (adjust if using Postgres/MySQL)
+        - name: DATABASE_URL
+          value: "sqlite:///db.sqlite3"
+        # Google OAuth
+        - name: SOCIAL_AUTH_GOOGLE_OAUTH2_KEY
+          valueFrom:
+            secretKeyRef:
+              name: django-google-oauth
+              key: SOCIAL_AUTH_GOOGLE_OAUTH2_KEY
+        - name: SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: django-google-oauth
+              key: SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET
+        # Stripe keys
+        - name: STRIPE_PUBLIC_KEY
+          valueFrom:
+            secretKeyRef:
+              name: django-stripe
+              key: STRIPE_PUBLIC_KEY
+        - name: STRIPE_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: django-stripe
+              key: STRIPE_SECRET_KEY
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rapidcompetitions-service
+  namespace: production
+spec:
+  selector:
+    app: rapidcompetitions
+  type: NodePort
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+      nodePort: 30520
